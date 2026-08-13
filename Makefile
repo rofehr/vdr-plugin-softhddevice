@@ -22,7 +22,7 @@ VAAPI ?= $(shell pkg-config --exists libva && echo 1)
     # disable glx suppotr for VA-API
 VAAPI_NO_GLX = 0
     # support glx output
-OPENGL ?= $(shell pkg-config --exists gl glu && echo 1)
+OPENGL = 1
     # support egl output
 EGL ?= $(shell pkg-config --exists egl && echo 1)
     # screensaver disable/enable
