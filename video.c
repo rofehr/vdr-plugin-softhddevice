@@ -8235,14 +8235,21 @@ static void VaapiOsdInit(int width, int height)
 	Error(_("video/vaapi: can't get subpicture formats"));
 	return;
     }
-    Debug(3, "video/vaapi: supported subpicture formats:\n");
-    for (u = 0; u < format_n; ++u) {
-	Debug(3, "video/vaapi:\t%c%c%c%c flags %#x %s - %#x\n", formats[u].fourcc,
-	    formats[u].fourcc >> 8, formats[u].fourcc >> 16,
-	    formats[u].fourcc >> 24, flags[u],
-	    flags[u] & VA_SUBPICTURE_DESTINATION_IS_SCREEN_COORD ?
-	    "screen coord" : "", formats[u].fourcc);
-    }
+
+
+Debug(3, "video/vaapi: supported subpicture formats (%u):\n", format_n);
+
+for (u = 0; u < format_n; ++u) {
+    Debug(3,
+        "video/vaapi:   %c%c%c%c flags %#x\n",
+        formats[u].fourcc & 0xff,
+        (formats[u].fourcc >> 8) & 0xff,
+        (formats[u].fourcc >> 16) & 0xff,
+        (formats[u].fourcc >> 24) & 0xff,
+        flags[u]);
+}
+
+
     for (v = 0; v < sizeof(wanted_formats) / sizeof(*wanted_formats); ++v) {
 	for (u = 0; u < format_n; ++u) {
 	    if (formats[u].fourcc == wanted_formats[v]) {
