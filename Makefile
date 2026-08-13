@@ -20,7 +20,7 @@ VDPAU ?= $(shell pkg-config --exists vdpau && echo 1)
     # support VA-API video output module (deprecated)
 VAAPI ?= $(shell pkg-config --exists libva && echo 1)
     # disable glx suppotr for VA-API
-VAAPI_NO_GLX = 1
+VAAPI_NO_GLX = 0
     # support glx output
 OPENGL = 1
     # support egl output
@@ -46,7 +46,7 @@ endif
 CUVID ?= $(shell ffmpeg -loglevel quiet -decoders | grep -c cuvid)
 FFNVCODEC ?= $(shell pkg-config --exists ffnvcodec && echo 1)
     # use opengl for OSD
-OPENGLOSD ?= $(shell pkg-config --exists glew glu freetype2 && echo 1)
+OPENGLOSD = 1
     # support ffmpeg deinterlacing
 AVFILTER ?= $(shell pkg-config --exists libavfilter && echo 1)
 
