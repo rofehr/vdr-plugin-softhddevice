@@ -3421,7 +3421,7 @@ static int VaapiInit(const char *display_name)
     VaOsdImage.image_id = VA_INVALID_ID;
     VaOsdSubpicture = VA_INVALID_ID;
 
-#if defined USE_GLX 
+#if defined USE_GLX && !defined VAAPI_NO_GLX
     Info(_("video/vaapi: forcing vaGetDisplayGLX()\n"));
     VaDisplay = vaGetDisplayGLX(XlibDisplay);
 #else
