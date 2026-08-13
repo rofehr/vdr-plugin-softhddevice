@@ -3421,13 +3421,14 @@ static int VaapiInit(const char *display_name)
     VaOsdImage.image_id = VA_INVALID_ID;
     VaOsdSubpicture = VA_INVALID_ID;
 
-#if defined USE_GLX && !de#if defined USE_GLX && !defined VAAPI_NO_GLX
+#if defined USE_GLX && !defined VAAPI_NO_GLX
     Info(_("video/vaapi: forcing vaGetDisplayGLX()\n"));
     VaDisplay = vaGetDisplayGLX(XlibDisplay);
 #else
     Info(_("video/vaapi: GLX support not compiled in\n"));
     VaDisplay = vaGetDisplay(XlibDisplay);
 #endif
+
 
     if (!VaDisplay) {
 	Error(_("video/vaapi: Can't connect VA-API to X11 server on '%s'\n"),
