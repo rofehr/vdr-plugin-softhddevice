@@ -150,6 +150,14 @@ typedef enum
 #if VA_CHECK_VERSION(0,33,99)
 #include <va/va_vpp.h>
 #endif
+///	libva >= 2.0 (VA-API spec >= 1.0.0) removed va/va_glx.h and the whole
+///	VA/GLX interop API (vaGetDisplayGLX, vaCreateSurfaceGLX,
+///	vaCopySurfaceGLX, vaDestroySurfaceGLX). Force the existing
+///	VAAPI_NO_GLX fallback path in that case; for zero-copy GL interop use
+///	the EGL/DMA-BUF backend (USE_EGL / VaapiEglModule) instead.
+#if VA_CHECK_VERSION(1,0,0) && !defined(VAAPI_NO_GLX)
+#define VAAPI_NO_GLX
+#endif
 #ifndef VAAPI_NO_GLX
 #ifdef USE_GLX
 #include <va/va_glx.h>
