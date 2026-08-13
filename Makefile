@@ -20,7 +20,7 @@ VDPAU ?= $(shell pkg-config --exists vdpau && echo 1)
     # support VA-API video output module (deprecated)
 VAAPI ?= $(shell pkg-config --exists libva && echo 1)
     # disable glx suppotr for VA-API
-VAAPI_NO_GLX = 0
+VAAPI_NO_GLX = 1
     # support glx output
 OPENGL = 1
     # support egl output
