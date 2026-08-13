@@ -50,7 +50,7 @@ OPENGLOSD ?= $(shell pkg-config --exists glew glu freetype2 && echo 1)
     # support ffmpeg deinterlacing
 AVFILTER ?= $(shell pkg-config --exists libavfilter && echo 1)
 
-#CONFIG += -DDEBUG
+CONFIG += -DDEBUG
 #CONFIG += -DOSD_DEBUG		# enable debug output+functions
 #CONFIG += -DSTILL_DEBUG=2		# still picture debug verbose level
 
