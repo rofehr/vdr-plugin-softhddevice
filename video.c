@@ -3423,10 +3423,12 @@ static int VaapiInit(const char *display_name)
 
 #if defined USE_GLX && !defined VAAPI_NO_GLX
     if (GlxEnabled) {			// support glx
+	Info(_("video/vaapi: using vaGetDisplayGLX()\n"));
 	VaDisplay = vaGetDisplayGLX(XlibDisplay);
     } else
 #endif
     {
+	Info(_("video/vaapi: using vaGetDisplay()\n"));
 	VaDisplay = vaGetDisplay(XlibDisplay);
     }
     if (!VaDisplay) {
@@ -8209,98 +8211,142 @@ static void VaapiOsdInit(int width, int height)
     unsigned u;
     unsigned v;
     int i;
-    static uint32_t wanted_formats[] =
+
 #if VA_CHECK_VERSION(1,0,0)
-	{ VA_FOURCC_BGRA, VA_FOURCC_RGBA };
+    static const uint32_t wanted_formats[] = {
+        VA_FOURCC_BGRA,
+        VA_FOURCC_RGBA
+    };
 #else
-	{ VA_FOURCC('B', 'G', 'R', 'A'), VA_FOURCC_RGBA };
+    static const uint32_t wanted_formats[] = {
+        VA_FOURCC('B', 'G', 'R', 'A'),
+        VA_FOURCC('R', 'G', 'B', 'A')
+    };
 #endif
 
     if (VaOsdImage.image_id != VA_INVALID_ID) {
-	Debug(3, "video/vaapi: osd already setup\n");
-	return;
+        Debug(3, "video/vaapi: osd already setup\n");
+        return;
     }
+
     if (!VaDisplay) {
-	Debug(3, "video/vaapi: va-api not setup\n");
-	return;
+        Debug(3, "video/vaapi: va-api not setup\n");
+        return;
     }
-    //
-    //	look through subpicture formats
-    //
+
     format_n = vaMaxNumSubpictureFormats(VaDisplay);
+
+    if (!format_n) {
+        Error(_("video/vaapi: no subpicture formats reported\n"));
+        return;
+    }
+
     formats = alloca(format_n * sizeof(*formats));
     flags = alloca(format_n * sizeof(*flags));
-    if (vaQuerySubpictureFormats(VaDisplay, formats, flags,
-	    &format_n) != VA_STATUS_SUCCESS) {
-	Error(_("video/vaapi: can't get subpicture formats"));
-	return;
+
+    VAStatus status = vaQuerySubpictureFormats(
+        VaDisplay,
+        formats,
+        flags,
+        &format_n);
+
+    if (status != VA_STATUS_SUCCESS) {
+        Error(_("video/vaapi: can't get subpicture formats: %s\n"),
+              vaErrorStr(status));
+        return;
     }
 
+    /*
+     * Always print the formats while debugging the iHD driver.
+     */
+    Debug(3, "video/vaapi: supported subpicture formats (%u):\n",
+          format_n);
 
-Debug(3, "video/vaapi: supported subpicture formats (%u):\n", format_n);
+    for (u = 0; u < format_n; ++u) {
+        Debug(3,
+              "video/vaapi:   %c%c%c%c flags %#x\n",
+              formats[u].fourcc & 0xff,
+              (formats[u].fourcc >> 8) & 0xff,
+              (formats[u].fourcc >> 16) & 0xff,
+              (formats[u].fourcc >> 24) & 0xff,
+              flags[u]);
+    }
 
-for (u = 0; u < format_n; ++u) {
+    /*
+     * Find a format compatible with the current OSD memory layout.
+     */
+    bool found = false;
+
+    for (v = 0;
+         v < sizeof(wanted_formats) / sizeof(*wanted_formats);
+         ++v) {
+
+        for (u = 0; u < format_n; ++u) {
+
+            if (formats[u].fourcc == wanted_formats[v]) {
+                found = true;
+                break;
+            }
+        }
+
+        if (found)
+            break;
+    }
+
+    if (!found) {
+        Error(_("video/vaapi: can't find a supported "
+                "BGRA/RGBA subpicture format\n"));
+        return;
+    }
+
     Debug(3,
-        "video/vaapi:   %c%c%c%c flags %#x\n",
-        formats[u].fourcc & 0xff,
-        (formats[u].fourcc >> 8) & 0xff,
-        (formats[u].fourcc >> 16) & 0xff,
-        (formats[u].fourcc >> 24) & 0xff,
-        flags[u]);
-}
-
-
-    for (v = 0; v < sizeof(wanted_formats) / sizeof(*wanted_formats); ++v) {
-	for (u = 0; u < format_n; ++u) {
-	    if (formats[u].fourcc == wanted_formats[v]) {
-		goto found;
-	    }
-	}
-    }
-    Error(_("video/vaapi: can't find a supported subpicture format"));
-    return;
-
-  found:
-    Debug(3, "video/vaapi: use %c%c%c%c subpicture format with flags %#x\n",
-	formats[u].fourcc, formats[u].fourcc >> 8, formats[u].fourcc >> 16,
-	formats[u].fourcc >> 24, flags[u]);
+          "video/vaapi: use %c%c%c%c subpicture format "
+          "with flags %#x\n",
+          formats[u].fourcc & 0xff,
+          (formats[u].fourcc >> 8) & 0xff,
+          (formats[u].fourcc >> 16) & 0xff,
+          (formats[u].fourcc >> 24) & 0xff,
+          flags[u]);
 
     VaapiUnscaledOsd = 0;
+
     if (flags[u] & VA_SUBPICTURE_DESTINATION_IS_SCREEN_COORD) {
-	Info(_("video/vaapi: supports unscaled osd\n"));
-	VaapiUnscaledOsd = 1;
+        Info(_("video/vaapi: supports unscaled osd\n"));
+        VaapiUnscaledOsd = 1;
     }
-    //VaapiUnscaledOsd = 0;
-    //Info(_("video/vaapi: unscaled osd disabled\n"));
 
-    if (vaCreateImage(VaDisplay, &formats[u], width, height,
-	    &VaOsdImage) != VA_STATUS_SUCCESS) {
-	Error(_("video/vaapi: can't create osd image\n"));
-	return;
+    if (vaCreateImage(VaDisplay,
+                      &formats[u],
+                      width,
+                      height,
+                      &VaOsdImage) != VA_STATUS_SUCCESS) {
+
+        Error(_("video/vaapi: can't create osd image\n"));
+        return;
     }
-    if (vaCreateSubpicture(VaDisplay, VaOsdImage.image_id,
-	    &VaOsdSubpicture) != VA_STATUS_SUCCESS) {
-	Error(_("video/vaapi: can't create subpicture\n"));
 
-	if (vaDestroyImage(VaDisplay,
-		VaOsdImage.image_id) != VA_STATUS_SUCCESS) {
-	    Error(_("video/vaapi: can't destroy image!\n"));
-	}
-	VaOsdImage.image_id = VA_INVALID_ID;
+    if (vaCreateSubpicture(VaDisplay,
+                           VaOsdImage.image_id,
+                           &VaOsdSubpicture) != VA_STATUS_SUCCESS) {
 
-	return;
+        Error(_("video/vaapi: can't create subpicture\n"));
+
+        if (vaDestroyImage(VaDisplay,
+                           VaOsdImage.image_id) != VA_STATUS_SUCCESS) {
+            Error(_("video/vaapi: can't destroy image!\n"));
+        }
+
+        VaOsdImage.image_id = VA_INVALID_ID;
+        return;
     }
-    // FIXME: must store format, to convert ARGB to it.
 
-    // restore osd association
     for (i = 0; i < VaapiDecoderN; ++i) {
-	// only if input already setup
-	if (VaapiDecoders[i]->InputWidth && VaapiDecoders[i]->InputHeight) {
-	    VaapiAssociate(VaapiDecoders[i]);
-	}
+        if (VaapiDecoders[i]->InputWidth &&
+            VaapiDecoders[i]->InputHeight) {
+            VaapiAssociate(VaapiDecoders[i]);
+        }
     }
 }
-
 ///
 ///	VA-API cleanup osd.
 ///
