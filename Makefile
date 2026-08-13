@@ -24,7 +24,7 @@ VAAPI_NO_GLX = 0
     # support glx output
 OPENGL = 1
     # support egl output
-EGL ?= $(shell pkg-config --exists egl && echo 1)
+EGL = 1
     # screensaver disable/enable
 SCREENSAVER ?= 1
     # use ffmpeg libswscale
