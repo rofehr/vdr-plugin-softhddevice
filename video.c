@@ -3430,6 +3430,7 @@ static int VaapiInit(const char *display_name)
 #endif
 
 
+
     if (!VaDisplay) {
 	Error(_("video/vaapi: Can't connect VA-API to X11 server on '%s'\n"),
 	    display_name);
